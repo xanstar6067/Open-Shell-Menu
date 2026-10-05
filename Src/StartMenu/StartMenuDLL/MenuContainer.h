@@ -884,7 +884,7 @@ private:
 	static bool s_bNoRun; // don't show run, disable autocomplete
 	static bool s_bNoClose; // don't show shutdown, restart, sleep and hibernate
 	static bool s_bHasTouch; // the device has integrated touch digitizer
-	static char s_bActiveDirectory; // the Active Directory services are available (-1 - uninitialized)
+	static char s_bActiveDirectory; // the computer is joined to a domain, so Active Directory services are available (-1 - uninitialized)
 	static bool s_bPreventClosing; // prevents the menus from closing even if they lose focus
 	static bool s_bDragClosed; // the menu was closed during a drag operation
 	static bool s_bTempHidden; // the menu windows are temporarily hidden

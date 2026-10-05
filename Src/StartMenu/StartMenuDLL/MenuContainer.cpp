@@ -27,7 +27,6 @@
 #include <vssym32.h>
 #include <WtsApi32.h>
 #include <Lm.h>
-#include <Dsgetdc.h>
 #include <PowrProf.h>
 #include <dwmapi.h>
 #include <propkey.h>
@@ -7748,15 +7747,13 @@ HWND CMenuContainer::ToggleStartMenu( int taskbarId, bool bKeyboard, bool bAllPr
 
 	if (s_bActiveDirectory==-1)
 	{
-		DOMAIN_CONTROLLER_INFO *info;
-		DWORD err=DsGetDcName(NULL,NULL,NULL,NULL,DS_RETURN_FLAT_NAME,&info);
-		if (err==ERROR_SUCCESS)
-		{
-			s_bActiveDirectory=1;
-			NetApiBufferFree(info);
-		}
-		else
-			s_bActiveDirectory=0;
+		// don't use DsGetDcName here - this runs on the taskbar thread and the domain controller discovery can block
+		// for a long time when the DC is unreachable (for example over VPN), hanging Explorer. checking the domain membership is local and fast
+		wchar_t *name=NULL;
+		NETSETUP_JOIN_STATUS status=NetSetupUnknownStatus;
+		if (NetGetJoinInformation(NULL,&name,&status)==NERR_Success)
+			NetApiBufferFree(name);
+		s_bActiveDirectory=(status==NetSetupDomainName)?1:0;
 	}
 
 	if (GetWinVersion()>=WIN_VER_WIN8 && !s_pFrameworkInputPane && !(GetSettingInt(L"CompatibilityFixes")&COMPATIBILITY_NO_TOUCH_KBD))
