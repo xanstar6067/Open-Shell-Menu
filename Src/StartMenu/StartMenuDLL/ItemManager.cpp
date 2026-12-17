@@ -1901,14 +1901,18 @@ void CItemManager::RefreshItemInfo( ItemInfo *pInfo, int refreshFlags, IShellIte
 						if (SUCCEEDED(pLink->GetIDList(&newInfo.targetPidl)))
 						{
 							wchar_t path[_MAX_PATH];
-							if (SUCCEEDED(SHGetPathFromIDList(newInfo.targetPidl,path)))
+							bool bFileSystemTarget=SHGetPathFromIDList(newInfo.targetPidl,path)!=FALSE;
+							if (bFileSystemTarget)
 							{
 								CharUpper(path);
 								newInfo.targetPATH=path;
 							}
 
+							// only links to modern apps need the target's property store, and they don't point to the file system.
+							// skip file system targets - binding to the property store of a network target (like \\server\share) can block
+							// for a long time when the server is unreachable (for example over VPN), and the menu waits for this on startup
 							CComPtr<IShellItem> target;
-							if (SUCCEEDED(SHCreateItemFromIDList(newInfo.targetPidl, IID_PPV_ARGS(&target))))
+							if (!bFileSystemTarget && SUCCEEDED(SHCreateItemFromIDList(newInfo.targetPidl, IID_PPV_ARGS(&target))))
 							{
 								CComPtr<IPropertyStore> store;
 								if (SUCCEEDED(target->BindToHandler(nullptr, BHID_PropertyStore, IID_PPV_ARGS(&store))))
